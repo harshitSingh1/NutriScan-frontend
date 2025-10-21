@@ -1,0 +1,38 @@
+[
+  {
+    "id": "1",
+    "name": "Organic Whole Wheat Bread",
+    "brand": "Nature's Best",
+    "healthGrade": "A",
+    "healthScore": 92,
+    "ecoScore": 85,
+    "tags": ["Organic", "Whole Grain", "Vegan"],
+    "allergens": ["Wheat", "Gluten"],
+    "calories": 120,
+    "ingredients": ["Organic whole wheat flour", "Water", "Sea salt", "Yeast"],
+    "servingSize": "2 slices (56g)",
+    "macros": {
+      "protein": 5,
+      "carbs": 23,
+      "fat": 1
+    }
+  },
+  {
+    "id": "2",
+    "name": "Greek Yogurt",
+    "brand": "Pure Dairy",
+    "healthGrade": "B",
+    "healthScore": 78,
+    "ecoScore": 72,
+    "tags": ["High Protein", "Probiotic", "Calcium"],
+    "allergens": ["Milk"],
+    "calories": 150,
+    "ingredients": ["Pasteurized milk", "Live active cultures"],
+    "servingSize": "1 cup (227g)",
+    "macros": {
+      "protein": 15,
+      "carbs": 9,
+      "fat": 8
+    }
+  }
+]
