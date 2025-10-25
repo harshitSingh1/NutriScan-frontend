@@ -80,9 +80,18 @@
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
   
+  body {
+    display: block; /* Remove flex centering */
+    min-height: 100vh;
+    place-items: normal; /* Remove centering */
+  }
+  
   #root {
     width: 100%;
     min-height: 100vh;
+    margin: 0 auto; /* Remove the centering margin */
+    padding: 0; /* Remove padding that was centering content */
+    text-align: left; /* Ensure text is left-aligned */
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -147,6 +156,12 @@
       opacity: 1;
       transform: scale(1);
     }
+  }
+
+  /* Container utility */
+  .container {
+    @apply mx-auto px-4 sm:px-6 lg:px-8;
+    max-width: 100%;
   }
 
   /* Ensure full width containers */
