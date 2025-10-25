@@ -1,51 +1,36 @@
-// src/hooks/useApi.js (enhanced)
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
-
-const BASE_URL = 'http://localhost:5000'
+import { useAuth } from '@/contexts/AuthContext'
+import { API_BASE_URL } from '@/utils/constants'
 
 export function useApi() {
-  const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(false)
+  const { token } = useAuth()
 
-  // Check if user is authenticated
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const token = localStorage.getItem('token')
-        if (token) {
-          // Verify token with backend
-          const response = await fetch(`${BASE_URL}/api/auth/me`, {
-            headers: {
-              'Authorization': `Bearer ${token}`
-            }
-          })
-          if (response.ok) {
-            const userData = await response.json()
-            setUser(userData)
-          }
-        }
-      } catch (error) {
-        console.error('Auth check failed:', error)
-      }
-    }
-    checkAuth()
-  }, [])
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token && { 'Authorization': `Bearer ${token}` })
+  }
 
-  // Fetch product data from Open Food Facts
-  const fetchProductData = async (barcode) => {
+  // Fetch product data from backend API
+  const fetchProduct = async (barcode) => {
     try {
       setLoading(true)
-      const response = await fetch(`https://world.openfoodfacts.org/api/v2/product/${barcode}.json`)
-      const data = await response.json()
+      const response = await fetch(`${API_BASE_URL}/products/${barcode}`, {
+        headers
+      })
       
-      if (data.status === 1) {
-        return data.product
-      } else {
-        toast.error('Product not found')
+      if (response.ok) {
+        const product = await response.json()
+        return product
+      } else if (response.status === 404) {
+        toast.error('Product not found in our database')
         return null
+      } else {
+        throw new Error('Failed to fetch product')
       }
     } catch (error) {
+      console.error('Error fetching product:', error)
       toast.error('Failed to fetch product data')
       return null
     } finally {
@@ -53,21 +38,24 @@ export function useApi() {
     }
   }
 
-  // Save product to backend
-  const saveProduct = async (productData) => {
+  // Create a new scan
+  const createScan = async (scanData) => {
     try {
-      const token = localStorage.getItem('token')
-      const response = await fetch(`${BASE_URL}/api/products`, {
+      const response = await fetch(`${API_BASE_URL}/scans`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token && { 'Authorization': `Bearer ${token}` })
-        },
-        body: JSON.stringify(productData),
+        headers,
+        body: JSON.stringify(scanData)
       })
-      return await response.json()
+      
+      if (response.ok) {
+        const result = await response.json()
+        return result
+      } else {
+        throw new Error('Failed to create scan')
+      }
     } catch (error) {
-      console.error('Failed to save product:', error)
+      console.error('Error creating scan:', error)
+      toast.error('Failed to save scan')
       return null
     }
   }
@@ -75,111 +63,48 @@ export function useApi() {
   // Get user's scan history
   const getScanHistory = async () => {
     try {
-      const token = localStorage.getItem('token')
-      const response = await fetch(`${BASE_URL}/api/scans`, {
-        headers: {
-          ...(token && { 'Authorization': `Bearer ${token}` })
-        }
+      const response = await fetch(`${API_BASE_URL}/scans`, {
+        headers
       })
-      if (response.ok) {
-        return await response.json()
-      }
-      return []
-    } catch (error) {
-      console.error('Failed to fetch scan history:', error)
-      return []
-    }
-  }
-
-  // Add product to favorites
-  const addToFavorites = async (productId) => {
-    try {
-      const token = localStorage.getItem('token')
-      const response = await fetch(`${BASE_URL}/api/favorites`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token && { 'Authorization': `Bearer ${token}` })
-        },
-        body: JSON.stringify({ productId }),
-      })
-      return await response.json()
-    } catch (error) {
-      console.error('Failed to add to favorites:', error)
-      return null
-    }
-  }
-
-  // User login
-  const login = async (email, password) => {
-    try {
-      const response = await fetch(`${BASE_URL}/api/auth/login`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email, password }),
-      })
-      const data = await response.json()
       
       if (response.ok) {
-        localStorage.setItem('token', data.token)
-        setUser(data.user)
-        toast.success('Login successful!')
-        return data
+        const data = await response.json()
+        return data.scans || []
       } else {
-        toast.error(data.message || 'Login failed')
+        return []
+      }
+    } catch (error) {
+      console.error('Error fetching scan history:', error)
+      toast.error('Failed to fetch scan history')
+      return []
+    }
+  }
+
+  // Get user profile
+  const getUserProfile = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/user/me`, {
+        headers
+      })
+      
+      if (response.ok) {
+        const data = await response.json()
+        return data.user
+      } else {
         return null
       }
     } catch (error) {
-      toast.error('Login failed')
+      console.error('Error fetching user profile:', error)
+      toast.error('Failed to fetch user profile')
       return null
     }
-  }
-
-  // User registration
-  const register = async (userData) => {
-    try {
-      const response = await fetch(`${BASE_URL}/api/auth/register`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(userData),
-      })
-      const data = await response.json()
-      
-      if (response.ok) {
-        localStorage.setItem('token', data.token)
-        setUser(data.user)
-        toast.success('Registration successful!')
-        return data
-      } else {
-        toast.error(data.message || 'Registration failed')
-        return null
-      }
-    } catch (error) {
-      toast.error('Registration failed')
-      return null
-    }
-  }
-
-  // User logout
-  const logout = () => {
-    localStorage.removeItem('token')
-    setUser(null)
-    toast.success('Logged out successfully')
   }
 
   return {
-    user,
     loading,
-    fetchProductData,
-    saveProduct,
+    fetchProduct,
+    createScan,
     getScanHistory,
-    addToFavorites,
-    login,
-    register,
-    logout,
+    getUserProfile
   }
 }
