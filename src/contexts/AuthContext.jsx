@@ -1,105 +1,133 @@
-import React, { createContext, useState, useContext, useEffect } from 'react'
-import { toast } from 'sonner'
-import { API_BASE_URL } from '@/utils/constants'
+import React, {
+  createContext,
+  useState,
+  useContext,
+  useEffect,
+  act,
+} from "react";
+import { toast } from "sonner";
+import { API_BASE_URL } from "@/utils/constants";
 
-const AuthContext = createContext()
+const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [token, setToken] = useState(localStorage.getItem('token'))
-  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(localStorage.getItem("token") || "");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (token) {
-      verifyToken()
-    } else {
-      setLoading(false)
-    }
-  }, [token])
+    verifyToken();
+  }, []);
 
   const verifyToken = async () => {
     try {
+      // Check if a token exists in the URL (Google/Facebook callback)
+      const params = new URLSearchParams(window.location.search);
+      const urlToken = params.get("token");
+
+      let activeToken = urlToken || localStorage.getItem("token");
+
+      // token found in URL ? store it & clean URL
+      if (urlToken) {
+        localStorage.setItem("token", urlToken);
+        setToken(urlToken);
+        window.history.replaceState(
+          {},
+          document.title,
+          window.location.pathname
+        );
+      } else if (activeToken) {
+        setToken(activeToken);
+      }
+
+      // no token at all ? logout
+      if (!activeToken) {
+        logout(false);
+        setLoading(false);
+        return;
+      }
+
       const response = await fetch(`${API_BASE_URL}/user/me`, {
         headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      })
-      
+          Authorization: `Bearer ${activeToken}`,
+        },
+      });
+
       if (response.ok) {
-        const data = await response.json()
-        setUser(data.user)
+        const data = await response.json();
+        setUser(data.user);
       } else {
-        logout()
+        logout();
       }
     } catch (error) {
-      console.error('Token verification failed:', error)
-      logout()
+      console.error("Token verification failed:", error);
+      logout();
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const login = async (email, password) => {
     try {
       const response = await fetch(`${API_BASE_URL}/auth/login`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({ email, password }),
-      })
+      });
 
-      const data = await response.json()
+      const data = await response.json();
 
       if (response.ok) {
-        setToken(data.token)
-        setUser(data.user)
-        localStorage.setItem('token', data.token)
-        toast.success('Login successful!')
-        return true
+        setToken(data.token);
+        setUser(data.user);
+        localStorage.setItem("token", data.token);
+        toast.success("Login successful!");
+        return true;
       } else {
-        toast.error(data.message || 'Login failed')
-        return false
+        toast.error(data.message || "Login failed");
+        return false;
       }
     } catch (error) {
-      console.error('Login error:', error)
-      toast.error('Login failed. Please try again.')
-      return false
+      console.error("Login error:", error);
+      toast.error("Login failed. Please try again.");
+      return false;
     }
-  }
+  };
 
   const register = async (username, email, password) => {
     try {
       const response = await fetch(`${API_BASE_URL}/auth/register`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({ username, email, password }),
-      })
+      });
 
-      const data = await response.json()
+      const data = await response.json();
 
       if (response.ok) {
-        toast.success('Registration successful! Please login.')
-        return true
+        toast.success("Registration successful! Please login.");
+        return true;
       } else {
-        toast.error(data.message || 'Registration failed')
-        return false
+        toast.error(data.message || "Registration failed");
+        return false;
       }
     } catch (error) {
-      console.error('Registration error:', error)
-      toast.error('Registration failed. Please try again.')
-      return false
+      console.error("Registration error:", error);
+      toast.error("Registration failed. Please try again.");
+      return false;
     }
-  }
+  };
 
   const logout = () => {
-    setUser(null)
-    setToken(null)
-    localStorage.removeItem('token')
-    toast.success('Logged out successfully')
-  }
+    setUser(null);
+    setToken(null);
+    localStorage.removeItem("token");
+    toast.success("Logged out successfully");
+  };
 
   const value = {
     user,
@@ -107,16 +135,16 @@ export function AuthProvider({ children }) {
     login,
     register,
     logout,
-    loading
-  }
+    loading,
+  };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => {
-  const context = useContext(AuthContext)
+  const context = useContext(AuthContext);
   if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider')
+    throw new Error("useAuth must be used within an AuthProvider");
   }
-  return context
-}
+  return context;
+};
